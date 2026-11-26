@@ -9,9 +9,10 @@ current tool list is always
 [the server card](https://402.com.tr/.well-known/mcp/server-card.json); a number
 written here would be wrong the next time a service is added.
 
-**The Base token-safety toolkit for AI agents.** An **MCP (Model Context
+**The multi-chain token-safety toolkit for AI agents.** An **MCP (Model Context
 Protocol) server** that gives your agent the checks it needs before it touches a
-Base token — including a **30-tool [B20](https://402.com.tr) (Base-native token
+**Base, Solana or Arbitrum** token — SAFE / CAUTION / AVOID in one call — including a
+**30-tool [B20](https://402.com.tr) (Base-native token
 standard) suite** covering freeze/seize powers, policy changes, mint headroom
 and rebase history — which also covers all 82 of
 Coinbase's tokenized equities, telling a real issuance apart from a token merely
@@ -23,9 +24,9 @@ AI reports. Every paid API in the [x402 Bazaar](https://402.com.tr) catalog,
 exposed as a callable tool (Cursor, Cline, Windsurf, VS Code, Coinbase AgentKit,
 desktop assistants and custom agents).
 
-**Bind these first:** `pre_trade_gate` (any Base token), `near_pre_trade_gate`
-(NEAR tokens), `b20_gate` (Base-native B20 tokens), `sign_guard` (before signing
-a tx).
+**Bind these first:** `pre_trade_gate` (any Base token), `sol_pre_trade_gate`
+(Solana SPL), `arb_token_verdict` (Arbitrum), `near_pre_trade_gate` (NEAR tokens),
+`b20_gate` (Base-native B20 tokens), `sign_guard` (before signing a tx).
 
 **Then act — swap at the best price, after the check:**
 
