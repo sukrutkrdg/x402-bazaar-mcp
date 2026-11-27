@@ -11,7 +11,8 @@ written here would be wrong the next time a service is added.
 
 **The multi-chain token-safety toolkit for AI agents.** An **MCP (Model Context
 Protocol) server** that gives your agent the checks it needs before it touches a
-**Base, Solana or Arbitrum** token — SAFE / CAUTION / AVOID in one call — including a
+**Base, Solana, Arbitrum or Robinhood Chain** token — SAFE / CAUTION / AVOID (and
+tokenized-stock authenticity) in one call — including a
 **30-tool [B20](https://402.com.tr) (Base-native token
 standard) suite** covering freeze/seize powers, policy changes, mint headroom
 and rebase history — which also covers all 82 of
@@ -25,8 +26,9 @@ exposed as a callable tool (Cursor, Cline, Windsurf, VS Code, Coinbase AgentKit,
 desktop assistants and custom agents).
 
 **Bind these first:** `pre_trade_gate` (any Base token), `sol_pre_trade_gate`
-(Solana SPL), `arb_token_verdict` (Arbitrum), `near_pre_trade_gate` (NEAR tokens),
-`b20_gate` (Base-native B20 tokens), `sign_guard` (before signing a tx).
+(Solana SPL), `arb_token_verdict` (Arbitrum), `rh_stock_verify` (Robinhood Chain
+tokenized-stock authenticity), `near_pre_trade_gate` (NEAR tokens), `b20_gate`
+(Base-native B20 tokens), `sign_guard` (before signing a tx).
 
 **Then act — swap at the best price, after the check:**
 
