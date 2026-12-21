@@ -32,12 +32,14 @@ tokenized-stock authenticity), `near_pre_trade_gate` (NEAR tokens), `b20_gate`
 
 **Then act — swap at the best price, after the check:**
 
-- `safe_swap` / `sol_safe_swap` — **check, then swap in one call** on Base or Solana:
-  the token verdict on what you buy, your rules (`minVerdict`, `maxTradeUsd`,
-  `maxSlippageBps`, `allowTokens`), then a guarded best-route transaction (Base: 0x
+- `safe_swap` / `arb_safe_swap` / `sol_safe_swap` — **check, then swap in one call** on Base, Arbitrum or Solana:
+  the token verdict on what you buy, sell-switch owner checks (Base/Arbitrum), your rules (`minVerdict`, `maxTradeUsd`,
+  `maxSlippageBps`, `allowTokens`), then a guarded best-route transaction (Base & Arbitrum: 0x
   with LCX Liberty DEX compared; Solana: Jupiter, decoded and checked). GO carries
   the transaction, STOP names the failed rule. Owners can bind the rules to an
   agent's fleet credit token so the agent cannot loosen them.
+- `stock_safe_swap` — **Coinbase tokenized stocks & iShares ETFs** (`NVDA`, `AAPL`, `GOOGL`, `IVV`, `IQQ`, `SOXX`…) on Base:
+  non-US eligibility, B20 receiver policy, Chainlink/NAV price band, and a guarded LiFi Diamond transaction.
 - `base_swap` — on Base, routed by 0x across Uniswap, Aerodrome, Balancer, Curve
   and more. Returns the route, minimum out, every fee, and a ready-to-sign
   transaction for your agent's own wallet. Buying an unknown token runs a
