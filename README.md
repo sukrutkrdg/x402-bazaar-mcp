@@ -1,7 +1,5 @@
 # x402-bazaar-mcp
 
-[![smithery badge](https://smithery.ai/badge/sukrutkrdg/x402-bazaar-mcp)](https://smithery.ai/servers/sukrutkrdg/x402-bazaar-mcp)
-
 **Hosted, no install:** point any MCP client at `https://402.com.tr/mcp` —
 Streamable HTTP, one tool per catalogued service, no wallet held server-side. Or
 run it locally with `npx` as described below; both talk to the same catalog. The
