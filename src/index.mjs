@@ -31,7 +31,7 @@ import { z } from "zod";
 
 // Keep in step with package.json and server.json — all three are published and
 // a stale one here is what the MCP registry reports.
-const VERSION = "0.3.2";
+const VERSION = "0.3.3";
 
 // ---------------------------------------------------------------------------
 // 1. Config + payment mode

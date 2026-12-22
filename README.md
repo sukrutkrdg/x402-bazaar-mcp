@@ -9,7 +9,13 @@ current tool list is always
 [the server card](https://402.com.tr/.well-known/mcp/server-card.json); a number
 written here would be wrong the next time a service is added.
 
-**The multi-chain token-safety toolkit for AI agents.** An **MCP (Model Context
+**Guarded swaps for AI agents.** `safe-swap` (Base + 12 more EVM chains),
+`sol-safe-swap`, `stock-safe-swap` (tokenized stocks & ETFs, pay USDC or ETH) and
+`near-swap` (cross-chain) return a ready-to-sign transaction only after the token
+**and** the route pass checks — known router, exact amount, payout to the agent's
+own wallet; a refused swap is not charged.
+
+**Plus the multi-chain token-safety toolkit.** An **MCP (Model Context
 Protocol) server** that gives your agent the checks it needs before it touches a
 **Base, Solana, Arbitrum, Ethereum, Optimism, BNB Chain, Polygon, Avalanche, Linea, Unichain, Sonic, Scroll, Berachain, World Chain or Robinhood Chain** token — SAFE / CAUTION / AVOID (and
 tokenized-stock authenticity) in one call — including a
