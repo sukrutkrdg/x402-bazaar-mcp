@@ -31,7 +31,7 @@ import { z } from "zod";
 
 // Keep in step with package.json and server.json — all three are published and
 // a stale one here is what the MCP registry reports.
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 
 // ---------------------------------------------------------------------------
 // 1. Config + payment mode
@@ -91,8 +91,15 @@ const log = (m) => process.stderr.write(`[x402-bazaar-mcp] ${m}\n`);
  */
 async function payAwareFetch(target, opts = {}) {
   if (CREDIT_TOKEN) {
+    // The credit token is a bearer secret: send it only to PAY_ORIGIN, and never
+    // follow a redirect with it attached.
+    if (!payableTarget(target)) {
+      log(`not sending the credit token to ${String(target)} — it only goes to ${PAY_ORIGIN}`);
+      return fetch(target, opts);
+    }
     return fetch(target, {
       ...opts,
+      redirect: "error",
       headers: { ...(opts.headers ?? {}), "x-credit-token": CREDIT_TOKEN },
     });
   }

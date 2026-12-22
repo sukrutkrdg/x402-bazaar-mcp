@@ -1,6 +1,6 @@
 {
   "name": "x402-bazaar-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "mcpName": "io.github.sukrutkrdg/x402-bazaar-mcp",
   "description": "Check, then act — tools for agents on Base, Solana, Arbitrum, Ethereum, Optimism, BNB Chain, Polygon, Avalanche, Linea, Unichain, Sonic, Scroll, Berachain, World Chain, Robinhood Chain and NEAR, no API key or wallet to start: token-verdict safety (SAFE/CAUTION/AVOID) + pre-trade gates for any Base/Arbitrum/Ethereum/Optimism/BNB Chain/Polygon/Avalanche/Linea/Unichain/Sonic/Scroll/Berachain/World Chain/Solana token, Robinhood tokenized-stock authenticity, swaps, wallet + approval audits, lending health, web search, OFAC screening and AI reports. Free call per service per day; USDC over x402 (Base or Solana) or a NEAR-funded credit token after that.",
   "type": "module",
