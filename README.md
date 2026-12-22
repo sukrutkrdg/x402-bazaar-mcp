@@ -11,7 +11,7 @@ written here would be wrong the next time a service is added.
 
 **The multi-chain token-safety toolkit for AI agents.** An **MCP (Model Context
 Protocol) server** that gives your agent the checks it needs before it touches a
-**Base, Solana, Arbitrum or Robinhood Chain** token — SAFE / CAUTION / AVOID (and
+**Base, Solana, Arbitrum, Ethereum, Optimism, BNB Chain, Polygon or Robinhood Chain** token — SAFE / CAUTION / AVOID (and
 tokenized-stock authenticity) in one call — including a
 **30-tool [B20](https://402.com.tr) (Base-native token
 standard) suite** covering freeze/seize powers, policy changes, mint headroom
@@ -26,16 +26,18 @@ exposed as a callable tool (Cursor, Cline, Windsurf, VS Code, Coinbase AgentKit,
 desktop assistants and custom agents).
 
 **Bind these first:** `pre_trade_gate` (any Base token), `sol_pre_trade_gate`
-(Solana SPL), `arb_token_verdict` (Arbitrum), `rh_stock_verify` (Robinhood Chain
+(Solana SPL), `arb_token_verdict` (Arbitrum), `eth_token_verdict` / `op_token_verdict` /
+`bsc_token_verdict` / `polygon_token_verdict` (Ethereum, Optimism, BNB Chain, Polygon), `rh_stock_verify` (Robinhood Chain
 tokenized-stock authenticity), `near_pre_trade_gate` (NEAR tokens), `b20_gate`
 (Base-native B20 tokens), `sign_guard` (before signing a tx).
 
 **Then act — swap at the best price, after the check:**
 
-- `safe_swap` / `arb_safe_swap` / `sol_safe_swap` — **check, then swap in one call** on Base, Arbitrum or Solana:
-  the token verdict on what you buy, sell-switch owner checks (Base/Arbitrum), your rules (`minVerdict`, `maxTradeUsd`,
-  `maxSlippageBps`, `allowTokens`), then a guarded best-route transaction (Base & Arbitrum: 0x
-  with LCX Liberty DEX compared; Solana: Jupiter, decoded and checked). GO carries
+- `safe_swap` / `arb_safe_swap` / `eth_safe_swap` / `op_safe_swap` / `bsc_safe_swap` / `polygon_safe_swap` /
+  `sol_safe_swap` — **check, then swap in one call** on Base, Arbitrum, Ethereum, Optimism, BNB Chain, Polygon or Solana:
+  the token verdict on what you buy, sell-switch owner checks (EVM chains), your rules (`minVerdict`, `maxTradeUsd`,
+  `maxSlippageBps`, `allowTokens`), then a guarded best-route transaction (Base, Arbitrum, Ethereum & Optimism: 0x
+  with LCX Liberty DEX compared; BNB Chain & Polygon: 0x; Solana: Jupiter, decoded and checked). GO carries
   the transaction, STOP names the failed rule. Owners can bind the rules to an
   agent's fleet credit token so the agent cannot loosen them.
 - `stock_safe_swap` — **Coinbase tokenized stocks & iShares ETFs** (`NVDA`, `AAPL`, `GOOGL`, `IVV`, `IQQ`, `SOXX`…) on Base:
