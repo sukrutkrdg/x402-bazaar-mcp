@@ -82,6 +82,12 @@ or a **wallet key**.
 
 ---
 
+## Try it on Glama
+
+[![sukrutkrdg/x402-bazaar-mcp MCP server](https://glama.ai/mcp/servers/sukrutkrdg/x402-bazaar-mcp/badges/score.svg)](https://glama.ai/mcp/servers/sukrutkrdg/x402-bazaar-mcp)
+
+This server is listed on [Glama](https://glama.ai/mcp/servers/sukrutkrdg/x402-bazaar-mcp): browse its tools and quality score there, and try it online with the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
 ## How it works
 
 1. On startup the server fetches the live catalog from
