@@ -1,49 +1,176 @@
 name: Publish x402-bazaar-mcp to npm
 
-# Tokenless npm publishing via OIDC "trusted publishing" (no OTP, no token).
-# One-time setup (user): npmjs.com → package x402-bazaar-mcp → Settings →
-#   Trusted Publisher → GitHub Actions: sukrutkrdg / x402-bazaar-mcp /
-#   publish-mcp.yml
-# Then publish by creating a GitHub Release tagged v* (or run manually).
+# Tokenless npm + Official MCP Registry publishing via OIDC "trusted publishing"
+# (no OTP, no token). Automatically bumps the patch version across package.json,
+# server.json, manifest.json, and src/index.mjs whenever package files change on
+# main without a manual version bump.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "server.json"
+      - "README.md"
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      bump_patch:
+        description: "Auto-bump patch version if current version is already published"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-mcp
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v') }}
+    if: >-
+      (github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'chore(release):')) ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'v'))
     permissions:
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           registry-url: "https://registry.npmjs.org"
+
       - name: npm with trusted publishing support
         run: npm install -g npm@latest
-      - name: Install and build
+
+      - name: Install, syntax-check, and build
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          node --check src/index.mjs
+          node --check src/pay-guard.mjs
           npm run build --if-present
-      - name: Publish (skip if this version is already on npm)
+
+      - name: Auto-bump patch version if needed
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_BUMP: ${{ inputs.bump_patch }}
         run: |
           V=$(node -p "require('./package.json').version")
+          if npm view "x402-bazaar-mcp@$V" version >/dev/null 2>&1; then
+            if [ "$EVENT_NAME" = "push" ] || [ "$FORCE_BUMP" = "true" ]; then
+              NEW_V=$(node -e '
+                const fs = require("fs");
+                const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+                const [maj, min, pat] = pkg.version.split(".").map(Number);
+                const next = `${maj}.${min}.${pat + 1}`;
+                pkg.version = next;
+                fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+                if (fs.existsSync("package-lock.json")) {
+                  const lock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
+                  lock.version = next;
+                  if (lock.packages && lock.packages[""]) lock.packages[""].version = next;
+                  fs.writeFileSync("package-lock.json", JSON.stringify(lock, null, 2) + "\n");
+                }
+                const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+                srv.version = next;
+                if (Array.isArray(srv.packages)) srv.packages.forEach((p) => { p.version = next; });
+                fs.writeFileSync("server.json", JSON.stringify(srv, null, 2) + "\n");
+                if (fs.existsSync("manifest.json")) {
+                  const man = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+                  man.version = next;
+                  fs.writeFileSync("manifest.json", JSON.stringify(man, null, 2) + "\n");
+                }
+                const idx = fs.readFileSync("src/index.mjs", "utf8").replace(
+                  /const VERSION = "[^"]+";/,
+                  `const VERSION = "${next}";`
+                );
+                fs.writeFileSync("src/index.mjs", idx);
+                process.stdout.write(next);
+              ')
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add package.json server.json src/index.mjs
+              [ -f package-lock.json ] && git add package-lock.json || true
+              [ -f manifest.json ] && git add manifest.json || true
+              git commit -m "chore(release): x402-bazaar-mcp@$NEW_V [skip ci]"
+              echo "version=$NEW_V" >> "$GITHUB_OUTPUT"
+              echo "bumped=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$V already published on npm (no auto-bump requested)"
+              echo "version=$V" >> "$GITHUB_OUTPUT"
+              echo "bumped=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            node -e '
+              const fs = require("fs");
+              const next = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+              const srv = JSON.parse(fs.readFileSync("server.json", "utf8"));
+              let dirty = false;
+              if (srv.version !== next || (srv.packages && srv.packages.some((p) => p.version !== next))) {
+                srv.version = next;
+                if (Array.isArray(srv.packages)) srv.packages.forEach((p) => { p.version = next; });
+                fs.writeFileSync("server.json", JSON.stringify(srv, null, 2) + "\n");
+                dirty = true;
+              }
+              if (fs.existsSync("manifest.json")) {
+                const man = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+                if (man.version !== next) {
+                  man.version = next;
+                  fs.writeFileSync("manifest.json", JSON.stringify(man, null, 2) + "\n");
+                  dirty = true;
+                }
+              }
+              const rawIdx = fs.readFileSync("src/index.mjs", "utf8");
+              const idx = rawIdx.replace(/const VERSION = "[^"]+";/, `const VERSION = "${next}";`);
+              if (idx !== rawIdx) {
+                fs.writeFileSync("src/index.mjs", idx);
+                dirty = true;
+              }
+              process.exit(dirty ? 10 : 0);
+            ' && SYNCED=false || SYNCED=true
+            if [ "$SYNCED" = "true" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add server.json src/index.mjs
+              [ -f manifest.json ] && git add manifest.json || true
+              git commit -m "chore(release): sync x402-bazaar-mcp@$V metadata [skip ci]"
+              echo "bumped=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "bumped=false" >> "$GITHUB_OUTPUT"
+            fi
+            echo "version=$V" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish (skip if this version is already on npm)
+        run: |
+          V="${{ steps.version.outputs.version }}"
           if npm view "x402-bazaar-mcp@$V" version >/dev/null 2>&1; then echo "$V already published"; exit 0; fi
           npm publish --provenance --access public
-      # The official MCP Registry (registry.modelcontextprotocol.io) keeps its own
-      # copy of server.json; it does not follow npm. GitHub OIDC proves we own
-      # io.github.sukrutkrdg/* — no token, no login. Skips if this version is listed.
+
       - name: Publish to the MCP Registry
         run: |
-          V=$(node -p "require('./server.json').version")
+          V="${{ steps.version.outputs.version }}"
           if curl -sf "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.sukrutkrdg/x402-bazaar-mcp&version=latest" | grep -q "\"version\":\"$V\""; then echo "registry already has $V"; exit 0; fi
           curl -sL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
+
+      - name: Push bumped version commit to main
+        if: steps.version.outputs.bumped == 'true'
+        run: |
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 2
+          done
