@@ -59,6 +59,7 @@ jobs:
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
           node --check src/index.mjs
           node --check src/pay-guard.mjs
+          npm test --if-present
           npm run build --if-present
 
       - name: Auto-bump patch version if needed

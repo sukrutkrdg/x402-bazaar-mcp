@@ -22,6 +22,7 @@
  */
 
 import { payableTarget, payPolicy, PAY_ORIGIN } from "./pay-guard.mjs";
+import { formatRows, listCatalogServices, serviceId } from "./catalog-list.mjs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -31,7 +32,7 @@ import { z } from "zod";
 
 // Keep in step with package.json and server.json — all three are published and
 // a stale one here is what the MCP registry reports.
-const VERSION = "0.3.4";
+const VERSION = "0.3.5";
 
 // ---------------------------------------------------------------------------
 // 1. Config + payment mode
@@ -317,9 +318,9 @@ function registerStaticTools() {
     {
       title: "List x402 Bazaar services",
       description:
-        "List every service in the x402 Bazaar catalog (id, name, price, category, tagline). Call this first to discover what is available, then call a service by its own tool or via call_x402_service. Free, no payment.",
+        "List every service in the x402 Bazaar catalog (id, name, price, category, tagline, inputs). Call this first to discover what is available, then call a service by its own tool or via call_x402_service. Free, no payment.",
       inputSchema: {
-        query: z.string().optional().describe("Case-insensitive substring to filter by id / name / tagline."),
+        query: z.string().optional().describe("Words to look for in the id, name and tagline; every word must appear. Case-insensitive, e.g. \"rug check\"."),
         category: z.string().optional().describe("Filter by category (e.g. Onchain, Markets, AI)."),
       },
       annotations: { title: "List x402 Bazaar services", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -327,16 +328,13 @@ function registerStaticTools() {
     async ({ query, category } = {}) => {
       try {
         const res = await fetch(CATALOG_URL, { signal: AbortSignal.timeout(10000) });
-        const cat = res.ok ? await res.json() : {};
+        // An error answer is not an empty catalog: say so instead of "count: 0".
+        if (!res.ok) throw new Error(`catalog answered HTTP ${res.status}`);
+        const cat = await res.json();
         let services = cat.services ?? cat ?? [];
         if (!Array.isArray(services)) services = [];
-        const q = (query ?? "").toLowerCase();
-        const c = (category ?? "").toLowerCase();
-        const rows = services
-          .filter((s) => !c || String(s.category ?? "").toLowerCase() === c)
-          .filter((s) => !q || `${s.id} ${s.name} ${s.tagline ?? ""}`.toLowerCase().includes(q))
-          .map((s) => ({ id: s.id, name: s.name, price: s.price, category: s.category, tagline: s.tagline }));
-        return { content: [{ type: "text", text: JSON.stringify({ count: rows.length, services: rows }, null, 2) }] };
+        const rows = listCatalogServices(services, { query, category });
+        return { content: [{ type: "text", text: formatRows(rows) }] };
       } catch (err) {
         return { content: [{ type: "text", text: `[x402-bazaar-mcp] Could not load catalog: ${err?.message ?? err}` }], isError: true };
       }
@@ -357,7 +355,7 @@ function registerStaticTools() {
       annotations: { title: "Call any x402 Bazaar service", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     async ({ service, params } = {}) => {
-      const id = String(service ?? "").trim().replace(/[^a-z0-9-]/gi, "");
+      const id = serviceId(service);
       if (!id) return { content: [{ type: "text", text: "[x402-bazaar-mcp] Provide a service id (see list_x402_services)." }], isError: true };
       try {
         const url = new URL(`/api/x402/${id}`, X402_ORIGIN);

@@ -1,6 +1,6 @@
 {
   "name": "x402-bazaar-mcp",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "mcpName": "io.github.sukrutkrdg/x402-bazaar-mcp",
   "description": "Pre-sign token safety, guarded swaps (0x, LCX Liberty DEX, Jupiter, NEAR Intents) and Fleet spend firewall for AI agents on Base, Ethereum, Arbitrum, Optimism, Solana, Robinhood Chain, NEAR & 9 more chains — stateful EVM bundle simulation, ERC-5792 Smart Wallet batching, tokenized stocks & B20 checks. 1 free call/day/service; USDC over x402 (Base/Solana) or prepaid credits funded on Base, Ethereum mainnet USDC/USDT (incl. signature-free pre-orders & unused principal refunds) or NEAR.",
   "type": "module",
@@ -9,7 +9,8 @@
     "x402-bazaar-mcp": "src/index.mjs"
   },
   "scripts": {
-    "start": "node src/index.mjs"
+    "start": "node src/index.mjs",
+    "test": "node --test test/catalog-list.test.mjs"
   },
   "files": [
     "src",
