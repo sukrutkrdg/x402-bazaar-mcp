@@ -21,7 +21,8 @@
  *   X402_BAZAAR_CATALOG – catalog URL (default: https://402.com.tr/api/catalog)
  */
 
-import { payableTarget, payPolicy, PAY_ORIGIN } from "./pay-guard.mjs";
+import { MAX_PRICE_USD, payableTarget, payPolicy, PAY_ORIGIN } from "./pay-guard.mjs";
+import { boundedFetch, failureText } from "./request.mjs";
 import { formatRows, listCatalogServices, serviceId } from "./catalog-list.mjs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -79,7 +80,12 @@ async function getPayingFetch() {
   // Only ever pay 402.com.tr's own address, in Base USDC, under the price cap
   // (see pay-guard.mjs). A requirement that fails this is never signed.
   client.registerPolicy(payPolicy);
-  _payingFetch = wrapFetchWithPayment(fetch, client);
+  // @x402 2.23 added a limit of its own, $1 by default, which refused larger
+  // credit packs whatever X402_MAX_PRICE_USD said. Older versions lack the method.
+  client.setSpendControls?.({ maxAmountPerPayment: `$${MAX_PRICE_USD}` });
+  // Like the credit token, a signed payment never follows a redirect.
+  const payFetch = (input, init) => boundedFetch(input, { ...init, redirect: "error" });
+  _payingFetch = wrapFetchWithPayment(payFetch, client);
   return _payingFetch;
 }
 
@@ -96,9 +102,9 @@ async function payAwareFetch(target, opts = {}) {
     // follow a redirect with it attached.
     if (!payableTarget(target)) {
       log(`not sending the credit token to ${String(target)} — it only goes to ${PAY_ORIGIN}`);
-      return fetch(target, opts);
+      return boundedFetch(target, opts);
     }
-    return fetch(target, {
+    return boundedFetch(target, {
       ...opts,
       redirect: "error",
       headers: { ...(opts.headers ?? {}), "x-credit-token": CREDIT_TOKEN },
@@ -109,7 +115,7 @@ async function payAwareFetch(target, opts = {}) {
     // signs nothing for origins other than PAY_ORIGIN.
     if (!payableTarget(target)) {
       log(`not paying ${String(target)} — wallet mode only pays ${PAY_ORIGIN}`);
-      return fetch(target, opts);
+      return boundedFetch(target, opts);
     }
     const pay = await getPayingFetch();
     return pay(target, opts);
@@ -118,7 +124,7 @@ async function payAwareFetch(target, opts = {}) {
   // with the payment challenge instead, so that the discovery index can read
   // what each endpoint sells — endpoints that answered 200 to an unpaid GET were
   // never catalogued at all.
-  return fetch(target, {
+  return boundedFetch(target, {
     ...opts,
     headers: { ...(opts.headers ?? {}), "x-402-free": "1" },
   });
@@ -211,6 +217,7 @@ function registerService(service) {
     },
     async (args) => {
     let response;
+    let text;
     try {
       let target = service.endpoint;
       let opts = {};
@@ -228,14 +235,10 @@ function registerService(service) {
         };
       }
       response = await payAwareFetch(target, opts);
+      text = await response.text();
     } catch (err) {
-      let msg = err?.message ?? String(err);
-      if (/insufficient|balance|funds|exceeds/i.test(msg)) {
-        msg =
-          "Insufficient USDC balance on Base — fund the agent wallet (AGENT_PRIVATE_KEY address), or use X402_CREDIT_TOKEN.";
-      }
       return {
-        content: [{ type: "text", text: `[x402-bazaar-mcp] Request failed: ${msg}` }],
+        content: [{ type: "text", text: `[x402-bazaar-mcp] Request failed: ${failureText(err, MODE)}` }],
         isError: true,
       };
     }
@@ -244,7 +247,6 @@ function registerService(service) {
     // the parsed object — declaring an outputSchema obliges every non-error
     // result to carry structuredContent, and the SDK throws without it.
     const ct = response.headers.get("content-type") ?? "";
-    let text = await response.text();
     let structured = null;
     if (ct.includes("application/json")) {
       try {
@@ -370,7 +372,7 @@ function registerStaticTools() {
         }
         return { content: [{ type: "text", text }], isError: !response.ok };
       } catch (err) {
-        return { content: [{ type: "text", text: `[x402-bazaar-mcp] Request failed: ${err?.message ?? err}` }], isError: true };
+        return { content: [{ type: "text", text: `[x402-bazaar-mcp] Request failed: ${failureText(err, MODE)}` }], isError: true };
       }
     },
   );
