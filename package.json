@@ -10,7 +10,7 @@
   },
   "scripts": {
     "start": "node src/index.mjs",
-    "test": "node --test test/catalog-list.test.mjs"
+    "test": "node --test test/catalog-list.test.mjs test/request.test.mjs"
   },
   "files": [
     "src",
